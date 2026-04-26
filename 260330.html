@@ -1,0 +1,2837 @@
+<!DOCTYPE html>
+<!-- (a)总览 -->
+<!-- \mytest1.html -->
+<html lang="en">
+
+<head>
+	<meta charset="utf-8">
+	<title></title>
+	<script type="text/javascript" src="d3.v3.js"></script>
+	<style type="text/css">
+
+		
+		.dei-line {
+			fill: none;
+			stroke: #4169E1;
+			stroke-width: 2px;
+		}
+		
+		.dei-national-mean-line {
+			fill: none;
+			stroke: #FF4500;  /* 红色 - 全国平均 */
+			stroke-width: 1.5px;
+			stroke-dasharray: 5,5;  /* 等距虚线 */
+		}
+		
+		.dei-region-mean-line {
+			fill: none;
+			stroke: #32CD32;  /* 绿色 - 地区平均 */
+			stroke-width: 1.5px;
+			stroke-dasharray: 10,5,2,5;  /* 长短间隔虚线 */
+		}
+		
+		.dei-dot {
+			fill: #4169E1;
+			r: 4;
+		}
+		
+		.dei-national-dot {
+			fill: #FF4500;
+			r: 4;
+		}
+		
+		.dei-region-dot {
+			fill: #32CD32;
+			r: 4;
+		}
+		
+		.dei-axis {
+			stroke: #666;
+			stroke-width: 0.5px;
+		}
+		
+		.dei-grid {
+			stroke: #ddd;
+			stroke-width: 0.5px;
+			fill: none;
+		}
+		
+		.dei-label {
+			font-size: 10px;
+			fill: #333;
+			text-anchor: middle;
+			font-family: Arial, sans-serif;
+		}
+		
+		.linechart-axis {
+			stroke: #666;
+			stroke-width: 0.5px;
+		}
+		
+		.linechart-grid {
+			stroke: #ddd;
+			stroke-width: 0.5px;
+			fill: none;
+		}
+		
+		.linechart-line {
+			fill: none;
+			stroke: #4169E1;
+			stroke-width: 2px;
+		}
+		
+		.linechart-national-mean-line {
+			fill: none;
+			stroke: #FF4500;
+			stroke-width: 1.5px;
+			stroke-dasharray: 5,5;
+		}
+		
+		.linechart-region-mean-line {
+			fill: none;
+			stroke: #32CD32;
+			stroke-width: 1.5px;
+			stroke-dasharray: 10,5,2,5;
+		}
+		
+		/* Moran_I折线图样式 */
+		.moran-line {
+			fill: none;
+			stroke-width: 2px;
+		}
+		
+		.moran-dot {
+			r: 3;
+		}
+		
+		.moran-axis {
+			stroke: #666;
+			stroke-width: 0.5px;
+		}
+		
+		.moran-grid {
+			stroke: #ddd;
+			stroke-width: 0.5px;
+			fill: none;
+		}
+		
+		.moran-label {
+			font-size: 10px;
+			fill: #333;
+			text-anchor: middle;
+			font-family: Arial, sans-serif;
+		}
+		
+		/* 雷达图样式 */
+		.radar-axis {
+			stroke: #666;
+			stroke-width: 0.5px;
+		}
+		
+		.radar-grid {
+			stroke: #ddd;
+			stroke-width: 0.5px;
+			fill: none;
+		}
+		
+		.radar-line {
+			fill: none;
+			stroke-width: 2px;
+		}
+		
+		.radar-area {
+			fill-opacity: 0.2;
+		}
+		
+		.radar-dot {
+			r: 3;
+		}
+		
+		.radar-label {
+			font-size: 9px;
+			fill: #333;
+			text-anchor: middle;
+			font-family: Arial, sans-serif;
+		}
+		
+		.linechart-label {
+			font-size: 8px;
+			fill: #333;
+			text-anchor: middle;
+			font-family: Arial, sans-serif;
+		}
+	</style>
+</head>
+
+<body>
+
+	
+	<!-- Moran_I值折线图容器（黄色区域 - 左上角） -->
+	<div id="moran-linechart-container" style="position: absolute; top: 20px; left: 20px; width: 400px; height: 350px;">
+		<svg id="moran-line-chart" width="400" height="350"></svg>
+	</div>
+	
+	<!-- 雷达图容器（红色区域 - 左下角） -->
+	<div id="radar-chart-container" style="position: absolute; top: 390px; left: 0px; width: 400px; height: 350px;">
+		<svg id="radar-chart" width="400" height="350"></svg>
+	</div>
+	
+	<!-- 溢出效应对比柱状图容器（左下方） -->
+	<div id="spillover-bar-chart-container" style="position: absolute; top: 810px; left: 30px; width: 480px; height: 350px; display: none;">
+		<svg id="spillover-bar-chart" width="480" height="350"></svg>
+	</div>
+	
+	<!-- 数字经济折线图容器（蓝色区域 - 右上角） -->
+	<div id="dei-linechart-container" style="position: absolute; top: 20px; right: 40px; width: 400px; height: 350px; display: none;">
+		<svg id="dei-line-chart" width="400" height="350"></svg>
+	</div>
+	
+	<!-- PCDI折线图容器（绿色区域 - 右下角） -->
+	<div id="linechart-container" style="position: absolute; top: 390px; right: 40px; width: 400px; height: 350px; display: none;">
+		<svg id="line-chart" width="400" height="350"></svg>
+	</div>
+	
+	<!-- 政策调整模拟交互组件（右下角） -->
+	<div id="policy-simulation-container" style="position: absolute; top: 740px; right: 40px; width: 400px; height: 400px; border: 1px solid #ddd; border-radius: 5px; padding: 10px; background-color: #f9f9f9;">
+		<span style="position: absolute; left: 10px; top: 10px; font-size: 14px; font-weight: bold; color: #333;">(h)</span>
+		<h3 style="margin-top: 0; position: relative; left: 50px;font-size: 12px; color: #333;">政策调整模拟</h3>
+		
+		<div style="margin-bottom: 10px;">
+			<select id="province-select" style="width: 150px; padding: 5px; font-size: 12px;">
+				<option value="">选择省份</option>
+				<option value="北京">北京</option>
+				<option value="天津">天津</option>
+				<option value="河北">河北</option>
+				<option value="山西">山西</option>
+				<option value="内蒙古">内蒙古</option>
+				<option value="辽宁">辽宁</option>
+				<option value="吉林">吉林</option>
+				<option value="黑龙江">黑龙江</option>
+				<option value="上海">上海</option>
+				<option value="江苏">江苏</option>
+				<option value="浙江">浙江</option>
+				<option value="安徽">安徽</option>
+				<option value="福建">福建</option>
+				<option value="江西">江西</option>
+				<option value="山东">山东</option>
+				<option value="河南">河南</option>
+				<option value="湖北">湖北</option>
+				<option value="湖南">湖南</option>
+				<option value="广东">广东</option>
+				<option value="广西">广西</option>
+				<option value="海南">海南</option>
+				<option value="重庆">重庆</option>
+				<option value="四川">四川</option>
+				<option value="贵州">贵州</option>
+				<option value="云南">云南</option>
+				<option value="西藏">西藏</option>
+				<option value="陕西">陕西</option>
+				<option value="甘肃">甘肃</option>
+				<option value="青海">青海</option>
+				<option value="宁夏">宁夏</option>
+				<option value="新疆">新疆</option>
+			</select>
+			<input type="text" id="percentage-input" placeholder="输入百分比" style="width: 80px; padding: 5px; font-size: 12px; margin-left: 5px;">
+			<button id="add-policy-btn" style="padding: 5px 10px; font-size: 12px; margin-left: 5px;">添加</button>
+		</div>
+		
+		<div id="policy-list" style="max-height: 120px; overflow-y: auto; border: 1px solid #ddd; padding: 5px; margin-bottom: 10px; font-size: 12px;">
+			<div style="color: #666; font-style: italic;">请添加政策调整数据</div>
+		</div>
+		
+		<button id="refresh-btn" style="padding: 8px 15px; font-size: 12px; background-color: #4CAF50; color: white; border: none; border-radius: 3px; cursor: pointer; position: relative; z-index: 9999;">刷新计算</button>
+		
+		<div id="policy-chart-container" style="margin-top: 15px; height: 200px;">
+			<svg id="policy-chart" width="380" height="200"></svg>
+		</div>
+	</div>
+	
+	<!-- 悬浮提示框 -->
+	<div id="tooltip" style="position: absolute; background-color: rgba(255, 255, 255, 0.9); border: 1px solid #ccc; padding: 10px; border-radius: 5px; font-size: 12px; pointer-events: none; display: none; box-shadow: 0 2px 5px rgba(0,0,0,0.2); z-index: 1000;">
+		<div style="font-weight: bold; margin-bottom: 5px;" id="tooltip-name"></div>
+		<div><span style="color: #4169E1;">dei：</span><span id="tooltip-dei"></span></div>
+		<div><span style="color: #FF4500;">pcdi：</span><span id="tooltip-pcdi"></span></div>
+	</div>
+	
+	<script type="text/javascript">
+
+		//Width and height
+	var w = 700;
+	var h = 600;
+	var timelineHeight = 80;  // 时间轴高度
+	
+	// 全局变量
+	var currentDataColumn = "pcdi";  // 固定使用pcdi列数据（用于圆点）
+	var dataByYear = {};  // 按年份组织的数据
+	var deiDataByYear = {};  // 按年份组织的DEI数据（用于地图底色）
+	years = [];  // 所有年份
+	var currentYear = "2011";  // 当前年份
+	var jsonData = null;  // GeoJSON数据
+	var selectedProvince = null;  // 当前选中的省份
+	var spilloverData = {};  // 溢出效应数据
+
+	// 雷达图指标配置
+	var radarIndicators = [
+		{ name: "dei", label: "digital economy" },
+		{ name: "agg", label: "population agglomeration" },
+		{ name: "theil", label: "theil index" },
+		{ name: "pcdi", label: "disposable income" },
+		{ name: "inRD", label: "r&d investment" },
+		{ name: "urban", label: "urbanization rate" }
+	];
+	// 地区分类定义
+	var regions = {
+		"东部地区": ["北京", "天津", "河北", "上海", "江苏", "浙江", "福建", "山东", "广东", "海南"],
+		"中部地区": ["山西", "安徽", "江西", "河南", "湖北", "湖南"],
+		"西部地区": ["内蒙古", "广西", "重庆", "四川", "贵州", "云南", "西藏", "陕西", "甘肃", "青海", "宁夏", "新疆"],
+		"东北地区": ["辽宁", "吉林", "黑龙江"]
+	};
+
+	// 地区数据存储
+	var regionDataByYear = {};
+	
+	// 政策模拟相关变量
+	var policyAdjustments = {};  // 存储各省区的政策调整百分比
+	var provinceOrder = ["北京", "天津", "河北", "山西", "内蒙古", "辽宁", "吉林", "黑龙江", "上海", "江苏", "浙江", "安徽", "福建", "江西", "山东", "河南", "湖北", "湖南", "广东", "广西", "海南", "重庆", "四川", "贵州", "云南", "西藏", "陕西", "甘肃", "青海", "宁夏", "新疆"];
+	var deiStd = 0.1099;  // 数字经济标准差
+	var pcdiStd = 12523.44;  // PCDI标准差
+	var overflowMatrix = null;  // 溢出效应矩阵
+	
+		//Define map projection
+		var projection = d3.geo.mercator()
+			.center([105, 38])
+			.translate([w / 2, h / 2])
+			.scale([4000]);
+
+		// 九段线/两段线（十段线）矢量叠加
+		// 说明：用 GeoJSON 线要素在当前投影下绘制，保证与现有地图风格一致（颜色/线宽/虚线样式可控）。
+		var nineDashData = null;
+		// 可选：外部南海岛礁数据（GeoJSON），文件不存在时自动回退到内置点阵
+		var southChinaSeaIslandsData = null;
+		
+		function renderNineDashInset() {
+			if (!nineDashData || !nineDashData.features || !nineDashData.features.length || !jsonData || !jsonData.features) return;
+			
+			// 先清理旧图层
+			svg.selectAll("g#nine-dash-layer").remove();
+			
+			// 右下角南海插图（缩小并贴近右下，避免覆盖主图）
+			var insetW = 100;
+			var insetH = 105;
+			// 向左移动插图，让其与主图更贴近
+			var insetRightMargin = 50;
+			var insetBottomMargin = 6;
+			var insetX = w - insetW - insetRightMargin;
+			var insetY = h - insetH - insetBottomMargin;
+			
+			var dashLayer = svg.append("g")
+				.attr("id", "nine-dash-layer")
+				.style("pointer-events", "none");
+
+			var clipId = "nine-dash-clip";
+			dashLayer.append("clipPath")
+				.attr("id", clipId)
+				.append("rect")
+				.attr("x", insetX)
+				.attr("y", insetY)
+				.attr("width", insetW)
+				.attr("height", insetH);
+			
+			// 插图边框
+			dashLayer.append("rect")
+				.attr("x", insetX)
+				.attr("y", insetY)
+				.attr("width", insetW)
+				.attr("height", insetH)
+				.style("fill", "#f7f7f7")
+				.style("stroke", "#666")
+				.style("stroke-width", "1px")
+				.style("opacity", 0.95);
+			
+			// inset 投影：微调范围，尽量贴近常见示意图中的南海分布比例
+			var extentFeature = {
+				type: "Feature",
+				geometry: {
+					type: "Polygon",
+					coordinates: [[[105, 24], [123, 24], [123, 3], [105, 3], [105, 24]]]
+				}
+			};
+
+			var insetProjection = d3.geo.mercator()
+				.scale(1)
+				.translate([0, 0]);
+			var insetPath = d3.geo.path().projection(insetProjection);
+			
+			var b = insetPath.bounds(extentFeature);
+			var s = 0.96 / Math.max(
+				(b[1][0] - b[0][0]) / insetW,
+				(b[1][1] - b[0][1]) / insetH
+			);
+			var t = [
+				(insetW - s * (b[1][0] + b[0][0])) / 2,
+				(insetH - s * (b[1][1] + b[0][1])) / 2
+			];
+			insetProjection
+				.scale(s)
+				.translate([t[0] + insetX, t[1] + insetY]);
+
+			// 上方陆地/海岸线（裁剪到插图框内）
+			dashLayer.selectAll(".inset-land")
+				.data(jsonData.features)
+				.enter()
+				.append("path")
+				.attr("class", "inset-land")
+				.attr("clip-path", "url(#" + clipId + ")")
+				.attr("d", insetPath)
+				.style("fill", "none")
+				.style("stroke", "#CCCCCC")
+				.style("stroke-width", "0.8px")
+				.style("opacity", 0.95);
+
+			// 南海诸岛：优先使用外部 GeoJSON；若无则回退到内置点阵
+			if (southChinaSeaIslandsData && southChinaSeaIslandsData.features && southChinaSeaIslandsData.features.length) {
+				var insetIslandPoints = [];
+				southChinaSeaIslandsData.features.forEach(function(feature) {
+					if (!feature || !feature.geometry) return;
+					var g = feature.geometry;
+					if (g.type === "Point" && g.coordinates && g.coordinates.length >= 2) {
+						insetIslandPoints.push({
+							name: (feature.properties && feature.properties.name) || "",
+							coord: g.coordinates
+						});
+					} else if (g.type === "MultiPoint" && g.coordinates && g.coordinates.length) {
+						g.coordinates.forEach(function(c, idx) {
+							if (c && c.length >= 2) {
+								insetIslandPoints.push({
+									name: ((feature.properties && feature.properties.name) || "") + "_" + idx,
+									coord: c
+								});
+							}
+						});
+					}
+				});
+
+				function getNameHash(text) {
+					var h = 0;
+					for (var i = 0; i < text.length; i++) {
+						h = (h * 31 + text.charCodeAt(i)) % 100000;
+					}
+					return h;
+				}
+
+				dashLayer.selectAll(".inset-island-geo")
+					.data(insetIslandPoints)
+					.enter()
+					.append("circle")
+					.attr("class", "inset-island-geo")
+					.attr("clip-path", "url(#" + clipId + ")")
+					.attr("cx", function(d) {
+						var p = insetProjection(d.coord);
+						var hash = getNameHash(d.name || "");
+						var angle = (hash % 360) * Math.PI / 180;
+						var radius = 1.6 + (hash % 4) * 0.6;
+						return p[0] + Math.cos(angle) * radius;
+					})
+					.attr("cy", function(d) {
+						var p = insetProjection(d.coord);
+						var hash = getNameHash(d.name || "");
+						var angle = (hash % 360) * Math.PI / 180;
+						var radius = 1.6 + (hash % 4) * 0.6;
+						return p[1] + Math.sin(angle) * radius;
+					})
+					.attr("r", 1.0)
+					.style("fill", "#5fb7da")
+					.style("stroke", "#5fb7da")
+					.style("stroke-width", "0.4px")
+					.style("opacity", 0.92);
+			} else {
+				var islandPoints = [
+					[0.40, 0.30], [0.44, 0.31], [0.47, 0.33], [0.51, 0.32], [0.55, 0.34],
+					[0.37, 0.35], [0.41, 0.36], [0.46, 0.37], [0.50, 0.36], [0.54, 0.37],
+					[0.45, 0.54], [0.49, 0.55], [0.53, 0.56],
+					[0.30, 0.67], [0.34, 0.66], [0.38, 0.68], [0.42, 0.67], [0.46, 0.69], [0.50, 0.68], [0.54, 0.70],
+					[0.27, 0.72], [0.32, 0.71], [0.36, 0.73], [0.40, 0.72], [0.44, 0.74], [0.48, 0.73], [0.52, 0.75], [0.57, 0.74],
+					[0.25, 0.77], [0.30, 0.76], [0.35, 0.78], [0.39, 0.77], [0.43, 0.79], [0.47, 0.78], [0.51, 0.80], [0.56, 0.79],
+					[0.28, 0.82], [0.33, 0.81], [0.38, 0.83], [0.42, 0.82], [0.46, 0.84], [0.50, 0.83], [0.54, 0.85],
+					[0.32, 0.87], [0.37, 0.86], [0.41, 0.88], [0.45, 0.87], [0.49, 0.89]
+				];
+
+				dashLayer.selectAll(".inset-island")
+					.data(islandPoints)
+					.enter()
+					.append("circle")
+					.attr("class", "inset-island")
+					.attr("clip-path", "url(#" + clipId + ")")
+					.attr("cx", function(d) { return insetX + d[0] * insetW; })
+					.attr("cy", function(d) { return insetY + d[1] * insetH; })
+					.attr("r", 0.9)
+					.style("fill", "#5fb7da")
+					.style("opacity", 0.95);
+			}
+			
+			// 九段线（十段线）绘制
+			dashLayer.selectAll(".nine-dash-path")
+				.data(nineDashData.features)
+				.enter()
+				.append("path")
+				.attr("class", "nine-dash-path")
+				.attr("clip-path", "url(#" + clipId + ")")
+				.attr("d", insetPath)
+				.style("fill", "none")
+				.style("stroke", "#7a7a7a")
+				.style("stroke-width", "2px")
+				.style("stroke-dasharray", "10,14")
+				.style("stroke-linecap", "round")
+				.style("opacity", 0.95);
+
+			// 按需移除插图内文字与比例标注
+		}
+
+		//Define path generator
+		var path = d3.geo.path()
+			.projection(projection);
+
+		function ensureEffectArrowMarkers() {
+			var defs = svg.select("defs#effect-arrow-defs");
+			if (!defs.empty()) return;
+
+			defs = svg.append("defs").attr("id", "effect-arrow-defs");
+
+			defs.append("marker")
+				.attr("id", "effect-arrow-red")
+				.attr("viewBox", "0 -5 10 10")
+				.attr("refX", 9)
+				.attr("refY", 0)
+				.attr("markerWidth", 6)
+				.attr("markerHeight", 6)
+				.attr("orient", "auto")
+				.append("path")
+				.attr("d", "M0,-5L10,0L0,5")
+				.style("fill", "#d7301f");
+
+			defs.append("marker")
+				.attr("id", "effect-arrow-blue")
+				.attr("viewBox", "0 -5 10 10")
+				.attr("refX", 9)
+				.attr("refY", 0)
+				.attr("markerWidth", 6)
+				.attr("markerHeight", 6)
+				.attr("orient", "auto")
+				.append("path")
+				.attr("d", "M0,-5L10,0L0,5")
+				.style("fill", "#225ea8");
+		}
+
+		function drawProvinceEffectArrows(sourceProvince) {
+			svg.selectAll("g#province-effect-layer").remove();
+			if (!overflowMatrix || !overflowMatrix.length || !jsonData || !jsonData.features) return;
+
+			var sourceIdx = provinceOrder.indexOf(sourceProvince);
+			if (sourceIdx < 0) return;
+
+			ensureEffectArrowMarkers();
+
+			var centroidMap = {};
+			jsonData.features.forEach(function(feature) {
+				if (feature && feature.properties && feature.properties.name) {
+					centroidMap[feature.properties.name] = path.centroid(feature);
+				}
+			});
+
+			var sourceCenter = centroidMap[sourceProvince];
+			if (!sourceCenter) return;
+
+			var effects = [];
+			for (var j = 0; j < provinceOrder.length; j++) {
+				if (j === sourceIdx) continue;
+				var targetProvince = provinceOrder[j];
+				var targetCenter = centroidMap[targetProvince];
+				if (!targetCenter) continue;
+				var v = overflowMatrix[sourceIdx][j];
+				if (isNaN(v)) continue;
+				effects.push({
+					source: sourceProvince,
+					target: targetProvince,
+					value: v,
+					x1: sourceCenter[0],
+					y1: sourceCenter[1],
+					x2: targetCenter[0],
+					y2: targetCenter[1]
+				});
+			}
+
+			if (!effects.length) return;
+
+			var maxAbs = d3.max(effects, function(d) { return Math.abs(d.value); }) || 1;
+			var widthScale = d3.scale.linear().domain([0, maxAbs]).range([0.7, 4.0]);
+
+			var layer = svg.append("g")
+				.attr("id", "province-effect-layer")
+				.style("pointer-events", "none");
+
+			layer.selectAll("path.effect-arrow")
+				.data(effects)
+				.enter()
+				.append("path")
+				.attr("class", "effect-arrow")
+				.attr("d", function(d, i) {
+					var dx = d.x2 - d.x1;
+					var dy = d.y2 - d.y1;
+					var len = Math.sqrt(dx * dx + dy * dy) || 1;
+					var nx = -dy / len;
+					var ny = dx / len;
+					var bend = ((i % 5) - 2) * 2.2;
+					var cx = (d.x1 + d.x2) / 2 + nx * bend;
+					var cy = (d.y1 + d.y2) / 2 + ny * bend;
+					return "M" + d.x1 + "," + d.y1 + " Q" + cx + "," + cy + " " + d.x2 + "," + d.y2;
+				})
+				.style("fill", "none")
+				.style("stroke", function(d) { return d.value >= 0 ? "#d7301f" : "#225ea8"; })
+				.style("stroke-width", function(d) { return widthScale(Math.abs(d.value)); })
+				.style("stroke-opacity", function(d) {
+					return d.value >= 0 ? 0.72 : 0.75;
+				})
+				.style("marker-end", function(d) {
+					return d.value >= 0 ? "url(#effect-arrow-red)" : "url(#effect-arrow-blue)";
+				});
+
+			layer.append("circle")
+				.attr("cx", sourceCenter[0])
+				.attr("cy", sourceCenter[1])
+				.attr("r", 5)
+				.style("fill", "#111")
+				.style("opacity", 0.75);
+		}
+
+		function handleProvinceSelection(provinceName) {
+			selectedProvince = provinceName;
+			drawProvinceEffectArrows(provinceName);
+
+			var yearData = dataByYear[currentYear] || [];
+			var provinceData = null;
+			for (var i = 0; i < yearData.length; i++) {
+				if (yearData[i].province === provinceName) {
+					provinceData = yearData[i];
+					break;
+				}
+			}
+
+			if (provinceData) {
+				var regionAverages = getRegionAverage(currentYear, provinceName);
+				var nationalAverages = calculateNationalAverage(currentYear);
+				drawDeiLineChart(provinceData, regionAverages, nationalAverages, provinceName);
+				updateCharts(provinceName);
+			}
+
+			// 某些联动重绘会清理图层，这里在事件队列末尾再绘制一次确保可见
+			setTimeout(function() {
+				drawProvinceEffectArrows(provinceName);
+			}, 0);
+		}
+
+		//定义输出为5种颜色
+		var color = d3.scale.quantize()
+		// .range(["rgb(237,248,233)",  "rgb(0,109,44)"]);
+			.range(["rgb(237,248,233)", "rgb(186,228,179)", "rgb(116,196,118)", "rgb(49,163,84)", "rgb(0,109,44)"]);
+		//Colors taken from colorbrewer.js, included in the D3 download
+
+		// 创建时间轴SVG
+	var timelineSvg = d3.select("body")
+		.append("svg")
+		.attr("width", w)
+		.attr("height", timelineHeight)
+		.attr("id", "timeline-svg")
+		.style("position", "absolute")
+		.style("left", "430px")
+		.style("top", "80px")
+		.style("z-index", "50");
+	
+	// 在时间线上方添加地图标题和序号
+	d3.select("body")
+		.append("div")
+		.attr("id", "map-title-container")
+		.style("position", "absolute")
+		.style("left", "430px")
+		.style("top", "40px")
+		.style("width", w + "px")
+		.style("text-align", "center")
+		.style("font-size", "18px")
+		.style("font-weight", "bold")
+		.style("color", "#333")
+		.style("z-index", "100")
+		.html('<span style="position: absolute; left: 10px; top: 0; font-size: 14px; font-weight: bold; color: #333;">(a)</span> 地图');
+
+		//Create SVG element
+	var svg = d3.select("body")
+		.append("svg")
+		.attr("width", w)
+		.attr("height", h)
+		.attr("id", "map-svg")
+		.style("position", "absolute")
+		.style("left", "430px")
+		.style("top", "110px");
+	
+	// 创建热力图SVG
+	var heatmapSvg = d3.select("body")
+		.append("svg")
+		.attr("width", w)
+		.attr("height", 480)
+		.attr("id", "heatmap-svg")
+		.style("position", "absolute")
+		.style("left", "430px")
+		.style("top", "720px");
+	
+	// 地图标题已移动到时间线上方
+
+	// 创建地图区域
+	var mapArea = svg.append("g")
+		.attr("transform", "translate(0,0)");
+
+		//读取csv格式文件，其中列名分别为province、year和dei
+		d3.csv("251228data.csv", function (data) {
+
+			// 获取所有年份（D3 v3兼容方法）
+			var yearSet = {};
+			data.forEach(function(d) { yearSet[d.year] = true; });
+			years = Object.keys(yearSet).sort();
+			currentYear = "2022";  // 默认显示2022年
+
+			// 按年份组织数据
+			years.forEach(function(year) {
+				dataByYear[year] = data.filter(function(d) { return d.year == year; });
+				deiDataByYear[year] = data.filter(function(d) { return d.year == year; });  // DEI数据用于地图底色
+				
+				// 计算各地区平均值
+				regionDataByYear[year] = {};
+				for (var regionName in regions) {
+					var regionProvinces = regions[regionName];
+					var regionAverages = {};
+					
+					// 对每个指标计算地区平均值
+					radarIndicators.forEach(function(indicator) {
+						var values = [];
+						dataByYear[year].forEach(function(d) {
+							if (regionProvinces.indexOf(d.province) !== -1) {
+								var value = parseFloat(d[indicator.name]);
+								if (!isNaN(value)) {
+									values.push(value);
+								}
+							}
+						});
+						
+						if (values.length > 0) {
+							regionAverages[indicator.name] = d3.mean(values);
+						} else {
+							regionAverages[indicator.name] = 0;
+						}
+					});
+					
+					regionDataByYear[year][regionName] = regionAverages;
+				}
+			});
+
+			// 设置颜色范围（基于所有年份的DEI值）
+			var allDeiValues = data.map(function(d) { return parseFloat(d.dei); });
+			color.domain([
+				d3.min(allDeiValues),
+				d3.max(allDeiValues)
+			]);
+
+			// 辅助函数：获取不同数据列的圆点大小比例尺
+			function getRadiusScale(column) {
+				// 获取当前数据列的所有值
+				var allValues = [];
+				for (var year in dataByYear) {
+					dataByYear[year].forEach(function(d) {
+						var value = parseFloat(d[column]);
+						if (!isNaN(value)) {
+							allValues.push(value);
+						}
+					});
+				}
+				
+				// 创建线性比例尺，最小半径5，最大半径25
+				var minValue = d3.min(allValues);
+				var maxValue = d3.max(allValues);
+				
+				return d3.scale.linear()
+					.domain([minValue, maxValue])
+					.range([5, 25])
+					.clamp(true);  // 限制在范围之内
+			}
+
+			// 辅助函数：获取圆点颜色（固定使用pcdi对应的橙色）
+	function getCircleColor(column) {
+		return "orange";
+	}
+
+			//读取json文件
+			d3.json("china.geojson", function (json) {
+				jsonData = json;
+				
+				// 异步加载九段线（十段线）线要素
+				d3.json("nine_dash_line.geojson", function (dashJson) {
+					nineDashData = dashJson;
+					// 数据加载完成立即绘制（不依赖 updateMap 是否被其它脚本错误打断）
+					renderNineDashInset();
+				});
+
+				// 可选加载南海岛礁 GeoJSON（建议文件名：south_china_sea_islands.geojson）
+				d3.json("south_china_sea_islands.geojson", function (islandJson) {
+					if (islandJson && islandJson.features && islandJson.features.length) {
+						southChinaSeaIslandsData = islandJson;
+					}
+					// 若成功加载则使用外部岛礁重绘；若文件不存在，现有回退点阵仍可正常显示
+					renderNineDashInset();
+				});
+
+				// 函数：更新地图显示
+					function updateMap(year) {
+						var yearData = dataByYear[year];
+						var deiYearData = deiDataByYear[year];  // DEI数据用于地图底色
+
+						// 清除之前的路径和圆点
+						mapArea.selectAll("path").remove();
+						mapArea.selectAll("circle").remove();
+						svg.selectAll("g#province-effect-layer").remove();
+						svg.selectAll("g#nine-dash-layer").remove();
+
+						// 第一步：使用DEI数据设置地图底色
+						for (var i = 0; i < deiYearData.length; i++) {
+							var dataState = deiYearData[i].province;
+							var dataDei = parseFloat(deiYearData[i]["dei"]);
+
+							for (var j = 0; j < json.features.length; j++) {
+								var jsonState = json.features[j].properties.name;
+								if (dataState == jsonState) {
+									json.features[j].properties.dei_value = dataDei;  // 存储DEI值用于地图填充
+									break;
+								}
+							}
+						}
+
+						// 第二步：使用pcdi数据列设置圆点数据
+				for (var i = 0; i < yearData.length; i++) {
+					var dataState = yearData[i].province;
+					var dataValue = parseFloat(yearData[i]["pcdi"]);
+
+					for (var j = 0; j < json.features.length; j++) {
+						var jsonState = json.features[j].properties.name;
+						if (dataState == jsonState) {
+							json.features[j].properties.circle_value = dataValue;  // 存储圆点值
+							break;
+						}
+					}
+				}
+
+						//开始绘制路径（使用DEI数据）
+			mapArea.selectAll("path")
+				.data(json.features)
+				.enter()
+				.append("path")
+				.attr("d", path)
+				//各省填充的颜色（始终使用DEI数据）
+				.style("fill", function (d) {
+					//Get DEI value
+					var value = d.properties.dei_value;
+					if (value) {
+						//If value exists…
+						return color(value);
+					} else {
+						//If value is undefined…
+						return "#ccc";
+					}
+				})
+				.style("stroke", "#CCCCCC")          // 深灰色边界线
+				.style("stroke-width", "1px")    // 边界线宽度
+				.style("cursor", "pointer")
+				.on("mouseover", function(d) {
+					var provinceName = d.properties.name;
+					var deiValue = d.properties.dei_value ? d.properties.dei_value.toFixed(4) : "N/A";
+					var pcdiValue = d.properties.circle_value ? Math.round(d.properties.circle_value) : "N/A";
+					
+					// 更新提示框内容
+					document.getElementById("tooltip-name").textContent = provinceName;
+					document.getElementById("tooltip-dei").textContent = deiValue;
+					document.getElementById("tooltip-pcdi").textContent = pcdiValue;
+					
+					// 显示提示框并定位
+					var tooltip = document.getElementById("tooltip");
+					tooltip.style.display = "block";
+					
+					// 获取鼠标位置
+					var mouseX = d3.event.pageX + 10;
+					var mouseY = d3.event.pageY + 10;
+					
+					tooltip.style.left = mouseX + "px";
+					tooltip.style.top = mouseY + "px";
+					
+					// 高亮显示当前省份
+					d3.select(this)
+						.style("stroke", "#333")
+						.style("stroke-width", "2px");
+				})
+				.on("mouseout", function() {
+					// 隐藏提示框
+					document.getElementById("tooltip").style.display = "none";
+					
+					// 恢复省份样式
+					d3.select(this)
+						.style("stroke", "#CCCCCC")
+						.style("stroke-width", "1px");
+				})
+				.on("click", function(d) {
+					var provinceName = d.properties.name;
+					handleProvinceSelection(provinceName);
+				});
+
+						// 基于GeoJSON数据创建圆点（仅对有数据的省份）
+					var provincesWithData = json.features.filter(function(d) {
+						return d.properties.circle_value !== undefined && d.properties.circle_value !== null;
+					});
+
+					mapArea.selectAll("circle")
+						.data(provincesWithData)
+						.enter()
+						.append("circle")
+						.attr("cx", function (d) {
+							// 使用GeoJSON几何计算中心点
+							var centroid = path.centroid(d);
+							return centroid[0];
+						})
+						.attr("cy", function (d) {
+							var centroid = path.centroid(d);
+							return centroid[1];
+						})
+						.attr("r", function (d) {
+					// 根据pcdi数据列的值确定圆点大小（动态缩放）
+					if (d.properties.circle_value) {
+						var radiusScale = getRadiusScale("pcdi");
+						return radiusScale(d.properties.circle_value);
+					} else {
+						return 5;  // 默认最小半径
+					}
+				})
+				.style("fill", "none")
+				.style("stroke", getCircleColor("pcdi"))
+						.style("stroke-width", "2px")
+						.style("opacity", 0.75)
+						.style("cursor", "pointer")
+						.on("click", function(d) {
+							handleProvinceSelection(d.properties.name);
+						});
+
+					if (selectedProvince) {
+						drawProvinceEffectArrows(selectedProvince);
+					}
+					}
+
+					// 绘制南海诸岛插图（陆地+岛点+九段线）
+					renderNineDashInset();
+
+					// 创建时间轴
+					var timelineWidth = w - 100;
+					var timelineMargin = 50;
+
+					// 时间轴比例尺
+					var timeScale = d3.scale.linear()
+						.domain([2011, 2022])
+						.range([timelineMargin, timelineWidth - timelineMargin]);
+
+					// 绘制时间轴轴线
+					timelineSvg.append("line")
+						.attr("x1", timelineMargin)
+						.attr("y1", timelineHeight / 2)
+						.attr("x2", timelineWidth - timelineMargin)
+						.attr("y2", timelineHeight / 2)
+						.style("stroke", "#000")
+						.style("stroke-width", 2);
+
+					// 添加年份刻度
+					timelineSvg.selectAll(".year-tick")
+						.data(years)
+						.enter()
+						.append("line")
+						.attr("class", "year-tick")
+						.attr("x1", function(d) { return timeScale(parseInt(d)); })
+						.attr("y1", timelineHeight / 2 - 10)
+						.attr("x2", function(d) { return timeScale(parseInt(d)); })
+						.attr("y2", timelineHeight / 2 + 10)
+						.style("stroke", "#000")
+						.style("stroke-width", 1);
+
+					// 添加年份标签
+					timelineSvg.selectAll(".year-label")
+						.data(years)
+						.enter()
+						.append("text")
+						.attr("class", "year-label")
+						.attr("x", function(d) { return timeScale(parseInt(d)); })
+						.attr("y", timelineHeight / 2 + 25)
+						.attr("text-anchor", "middle")
+						.text(function(d) { return d; })
+						.style("font-size", "12px")
+						.style("fill", "#000");
+
+					// 添加滑块
+					var slider = timelineSvg.append("circle")
+						.attr("class", "slider")
+						.attr("cx", timeScale(parseInt(currentYear)))
+						.attr("cy", timelineHeight / 2)
+						.attr("r", 8)
+						.style("fill", "red")
+						.style("cursor", "pointer");
+
+					// 添加年份显示
+					var yearDisplay = timelineSvg.append("text")
+						.attr("class", "year-display")
+						.attr("x", timelineWidth / 2)
+						.attr("y", 20)
+						.attr("text-anchor", "middle")
+						.text("年份: " + currentYear)
+						.style("font-size", "16px")
+						.style("font-weight", "bold")
+						.style("fill", "red");
+
+					// 滑块拖拽功能（D3 v3兼容方法）
+					var drag = d3.behavior.drag()
+						.on("dragstart", function() {
+							d3.event.sourceEvent.stopPropagation();
+							d3.select(this).style("stroke", "#000").style("stroke-width", 2);
+						})
+						.on("drag", function() {
+							var x = d3.event.x;
+							x = Math.max(timelineMargin, Math.min(timelineWidth - timelineMargin, x));
+							
+							// 找到最近的年份
+							var closestYear = years[0];
+							var minDistance = Math.abs(timeScale(parseInt(years[0])) - x);
+							
+							for (var i = 1; i < years.length; i++) {
+								var distance = Math.abs(timeScale(parseInt(years[i])) - x);
+								if (distance < minDistance) {
+									minDistance = distance;
+									closestYear = years[i];
+								}
+							}
+							
+							slider.attr("cx", timeScale(parseInt(closestYear)));
+							currentYear = closestYear;
+							yearDisplay.text("年份: " + currentYear);
+							
+							// 更新地图显示
+							updateMap(currentYear);
+							
+							// 更新雷达图（如果有选中的省份）
+							if (selectedProvince) {
+								drawRadarChart(selectedProvince, currentYear);
+							}
+							
+							// 更新溢出效应柱状图
+							if (spilloverData && spilloverData.length > 0) {
+								drawSpilloverBarChart(currentYear);
+							}
+						})
+						.on("dragend", function() {
+							d3.select(this).style("stroke", null).style("stroke-width", null);
+						});
+
+					slider.call(drag);
+
+					// 初始显示2011年数据
+					updateMap(currentYear);
+				// 添加省区点击事件
+				addProvinceClickEvents();
+			//这是假如坐标做成cvs文件里，然后以此定位的写法
+			// 				d3.csv("us-cities.csv", function(data) {
+
+				// 						svg.selectAll("circle")
+				// 						   .data(data)
+				// 						   .enter()
+				// 						   .append("circle")
+				// 						   .attr("cx", function(d) {
+				// // 	这段代码的功能是：将地理坐标（经度d.lon、纬度d.lat）转换为投影坐标系中的x坐标值。 具体说明：
+				// // projection() 是一个地图投影函数,参数有2个即经度和纬度。[d.lon, d.lat]
+				// // `projection([d.lon, d.lat]) 返回投影后的坐标数组，返回值也有2个元素，第一个元素是x坐标值，第二个元素是y坐标值。
+				// // 常用于D3.js等数据可视化库中进行地理数据的坐标转换。
+				// 							   return projection([d.lon, d.lat])[0];
+				// 						   })
+				// 						   .attr("cy", function(d) {
+				// 							   return projection([d.lon, d.lat])[1];
+				// 						   })
+				// 						   .attr("r", function(d) {
+				// 								return Math.sqrt(parseInt(d.population) * 0.00004);
+				// 						   })
+				// 						   .style("fill", "yellow")
+				// 						   .style("opacity", 0.75);
+
+			});
+
+		});
+
+	// 计算地区均值
+	function getRegionAverage(year, provinceName) {
+		// 查找省份所属地区
+		var regionName = null;
+		for (var region in regions) {
+			if (regions[region].indexOf(provinceName) !== -1) {
+				regionName = region;
+				break;
+			}
+		}
+		
+		if (regionName && regionDataByYear[year] && regionDataByYear[year][regionName]) {
+			return regionDataByYear[year][regionName];
+		}
+		
+		// 如果找不到地区数据，返回全国均值作为备选
+		return calculateNationalAverage(year);
+	}
+
+	// 计算全国平均值（返回所有指标的平均值对象）
+	function calculateNationalAverage(year) {
+		var yearData = dataByYear[year];
+		var averages = {};
+		
+		radarIndicators.forEach(function(indicator) {
+			var values = yearData.map(function(d) {
+				return parseFloat(d[indicator.name]);
+			}).filter(function(v) {
+				return !isNaN(v);
+			});
+			
+			if (values.length > 0) {
+				averages[indicator.name] = d3.mean(values);
+			} else {
+				averages[indicator.name] = 0;
+			}
+		});
+		
+		return averages;
+	}
+	
+	// 计算单个指标的全国平均值
+	function calculateSingleNationalAverage(year, dataType) {
+		var yearData = dataByYear[year];
+		var values = yearData.map(function(d) {
+			return parseFloat(d[dataType]);
+		}).filter(function(v) {
+			return !isNaN(v);
+		});
+		
+		if (values.length > 0) {
+			return d3.mean(values);
+		} else {
+			return 0;
+		}
+	}
+
+	// 获取省份数据
+	function getProvinceData(year, provinceName, dataType) {
+		var yearData = dataByYear[year];
+		if (!yearData) return 0;
+		
+		var provinceData = yearData.find(function(d) {
+			return d.province === provinceName;
+		});
+		
+		return provinceData ? parseFloat(provinceData[dataType]) || 0 : 0;
+	}
+
+	// 获取省份所属地区
+	function getProvinceRegion(provinceName) {
+		for (var regionName in regions) {
+			if (regions[regionName].indexOf(provinceName) !== -1) {
+				return regionName;
+			}
+		}
+		return "未知地区";
+	}
+
+	// 绘制数字经济折线图
+	function drawDeiLineChart(provinceData, regionAverages, nationalAverages, provinceName) {
+		// 显示折线图容器
+		document.getElementById("dei-linechart-container").style.display = "block";
+		
+		// 清空折线图
+		d3.select("#dei-line-chart").selectAll("*").remove();
+		
+		// 折线图参数
+		var width = 400;
+		var height = 350;
+		var margin = {top: 40, right: 60, bottom: 50, left: 60};
+		var chartWidth = width - margin.left - margin.right;
+		var chartHeight = height - margin.top - margin.bottom;
+		
+		// 创建折线图SVG
+		var svg = d3.select("#dei-line-chart")
+			.attr("width", width)
+			.attr("height", height)
+			.append("g")
+			.attr("transform", "translate(" + margin.left + "," + margin.top + ")");
+		
+		// 准备数据
+		var provinceDataSeries = [];
+		var nationalDataSeries = [];
+		var regionDataSeries = [];
+		
+		years.forEach(function(year) {
+			// 省份数据
+			var provinceValue = getProvinceData(year, provinceName, "dei");
+			provinceDataSeries.push({year: parseInt(year), value: provinceValue});
+			
+			// 全国平均值
+			var nationalValue = calculateSingleNationalAverage(year, "dei");
+			nationalDataSeries.push({year: parseInt(year), value: nationalValue});
+			
+			// 地区平均值
+			var regionName = getProvinceRegion(provinceName);
+			var regionValue = regionDataByYear[year] && regionDataByYear[year][regionName] ? 
+				regionDataByYear[year][regionName]["dei"] : 0;
+			regionDataSeries.push({year: parseInt(year), value: regionValue});
+		});
+		
+		// 创建比例尺
+		var xScale = d3.scale.linear()
+			.domain([2011, 2022])
+			.range([0, chartWidth]);
+		
+		var allValues = provinceDataSeries.concat(nationalDataSeries).concat(regionDataSeries)
+			.map(function(d) { return d.value; });
+		var yScale = d3.scale.linear()
+			.domain([d3.min(allValues) * 0.9, d3.max(allValues) * 1.1])
+			.range([chartHeight, 0]);
+		
+		// 创建坐标轴
+		var xAxis = d3.svg.axis()
+			.scale(xScale)
+			.orient("bottom")
+			.ticks(years.length)
+			.tickFormat(function(d) {
+				// 将年份简化为后两位数字，如2012->12
+				return d.toString().substring(2);
+			})
+			.tickSize(6, 3, 0);  // 添加刻度：主刻度长度6，次刻度长度3
+		
+		var yAxis = d3.svg.axis()
+			.scale(yScale)
+			.orient("left")
+			.tickSize(6, 3, 0);  // 添加刻度：主刻度长度6，次刻度长度3
+		
+		svg.append("g")
+			.attr("class", "dei-axis")
+			.attr("transform", "translate(0," + chartHeight + ")")
+			.call(xAxis)
+			.selectAll("text")  // 选择所有刻度文本
+			.attr("font-size", "8px");  // 设置字号为8px
+		
+		svg.append("g")
+			.attr("class", "dei-axis")
+			.call(yAxis)
+			.selectAll("text")  // 选择所有刻度文本
+			.attr("font-size", "8px");  // 设置字号为8px
+		
+		// 添加序号标识 (d)
+		svg.append("text")
+			.attr("x", -margin.left)
+			.attr("y", -margin.top + 20)
+			.attr("font-size", "14px")
+			.attr("font-weight", "bold")
+			.attr("fill", "#333")
+			.text("(d)");
+		
+		// 添加图表标题
+		svg.append("text")
+			.attr("x", chartWidth / 2)
+			.attr("y", -15)
+			.attr("text-anchor", "middle")
+			.attr("font-size", "12px")
+			.attr("font-weight", "bold")
+			.text(provinceName + " 数字经济年度变化趋势");
+		
+		// 创建折线生成器
+		var line = d3.svg.line()
+			.x(function(d) { return xScale(d.year); })
+			.y(function(d) { return yScale(d.value); })
+			.interpolate("monotone");
+		
+		// 绘制折线
+		var lines = [
+			{data: provinceDataSeries, color: "#4169E1", label: provinceName, class: "dei-line"},
+			{data: nationalDataSeries, color: "#FF4500", label: "全国平均", class: "dei-national-mean-line"},
+			{data: regionDataSeries, color: "#32CD32", label: getProvinceRegion(provinceName) + "平均", class: "dei-region-mean-line"}
+		];
+		
+		lines.forEach(function(lineConfig, index) {
+			svg.append("path")
+				.datum(lineConfig.data)
+				.attr("class", lineConfig.class)
+				.attr("d", line)
+				.style("stroke", lineConfig.color);
+			
+			// 添加数据点
+			svg.selectAll(".dot-" + index)
+				.data(lineConfig.data)
+				.enter()
+				.append("circle")
+				.attr("class", index === 0 ? "dei-dot" : index === 1 ? "dei-national-dot" : "dei-region-dot")
+				.attr("cx", function(d) { return xScale(d.year); })
+				.attr("cy", function(d) { return yScale(d.value); })
+				.attr("r", 4)
+				.style("fill", lineConfig.color);
+		});
+		
+		// 添加图例
+		var legend = svg.selectAll(".legend")
+			.data(lines)
+			.enter().append("g")
+			.attr("class", "legend")
+			.attr("transform", function(d, i) { 
+				return "translate(" + (chartWidth - 240) + "," + (i * 20) + ")"; 
+			});
+		
+		legend.append("rect")
+			.attr("x", 0)
+			.attr("width", 12)
+			.attr("height", 12)
+			.style("fill", function(d) { return d.color; });
+		
+		legend.append("text")
+			.attr("x", 20)
+			.attr("y", 9)
+			.attr("dy", ".35em")
+			.style("text-anchor", "start")
+			.style("font-size", "8px")
+			.text(function(d) { return d.label; });
+	}
+	
+	// 省区点击事件处理
+	function addProvinceClickEvents() {
+		// 为地图路径添加点击事件
+		d3.select("#map-svg").selectAll("path")
+			.on("click", function(d) {
+				var provinceName = d.properties.name;
+				
+				// 查找该省份在当前年份的数据
+				var yearData = dataByYear[currentYear];
+				var provinceData = null;
+				
+				for (var i = 0; i < yearData.length; i++) {
+					if (yearData[i].province === provinceName) {
+						provinceData = yearData[i];
+						break;
+					}
+				}
+				
+				if (provinceData) {
+			selectedProvince = provinceName;
+			var regionAverages = getRegionAverage(currentYear, provinceName);
+			var nationalAverages = calculateNationalAverage(currentYear);
+			drawDeiLineChart(provinceData, regionAverages, nationalAverages, provinceName);
+			updateCharts(provinceName);
+		}
+				});
+	}
+
+	// 绘制折线图
+	function drawLineChart(provinceName) {
+		// 显示折线图容器
+		document.getElementById("linechart-container").style.display = "block";
+		
+		// 清空折线图
+		d3.select("#line-chart").selectAll("*").remove();
+		
+		// 折线图参数
+		var linechartWidth = 400;
+		var linechartHeight = 350;
+		var margin = { top: 40, right: 60, bottom: 50, left: 60 };
+		var width = linechartWidth - margin.left - margin.right;
+		var height = linechartHeight - margin.top - margin.bottom;
+		
+		// 创建折线图SVG组
+		var linechart = d3.select("#line-chart")
+			.attr("width", linechartWidth)
+			.attr("height", linechartHeight)
+			.append("g")
+			.attr("transform", "translate(" + margin.left + "," + margin.top + ")");
+		
+		// 准备数据：获取该省份所有年份的数据
+		var provinceDataByYear = {};
+		var nationalAveragesByYear = {};
+		var regionAveragesByYear = {};
+		
+		// 查找省份所属地区
+		var regionName = null;
+		for (var region in regions) {
+			if (regions[region].indexOf(provinceName) !== -1) {
+				regionName = region;
+				break;
+			}
+		}
+		
+		years.forEach(function(year) {
+			// 省份数据
+			var yearData = dataByYear[year];
+			var provinceData = null;
+			for (var i = 0; i < yearData.length; i++) {
+				if (yearData[i].province === provinceName) {
+					provinceData = yearData[i];
+					break;
+				}
+			}
+			
+			if (provinceData) {
+				provinceDataByYear[year] = parseFloat(provinceData[currentDataColumn]) || 0;
+			}
+			
+			// 全国平均值
+			var nationalAvgData = calculateNationalAverage(year);
+			nationalAveragesByYear[year] = nationalAvgData[currentDataColumn] || 0;
+			
+			// 地区平均值
+			if (regionName && regionDataByYear[year] && regionDataByYear[year][regionName]) {
+				regionAveragesByYear[year] = regionDataByYear[year][regionName][currentDataColumn] || 0;
+			} else {
+				regionAveragesByYear[year] = nationalAveragesByYear[year];
+			}
+		});
+		
+		// 计算纵坐标范围（基于所有年份的全国最大值）
+		var allValues = [];
+		for (var year in provinceDataByYear) {
+			allValues.push(provinceDataByYear[year]);
+		}
+		for (var year in nationalAveragesByYear) {
+			allValues.push(nationalAveragesByYear[year]);
+		}
+		for (var year in regionAveragesByYear) {
+			allValues.push(regionAveragesByYear[year]);
+		}
+		
+		var yMin = 0;
+		var yMax = d3.max(allValues) || 1;
+		
+		// 创建比例尺
+		var xScale = d3.scale.linear()
+			.domain([2011, 2022])
+			.range([0, width]);
+			
+		var yScale = d3.scale.linear()
+			.domain([yMin, yMax])
+			.range([height, 0]);
+		
+		// 创建坐标轴
+		var xAxis = d3.svg.axis()
+			.scale(xScale)
+			.orient("bottom")
+			.ticks(years.length)
+			.tickFormat(function(d) {
+				// 将年份简化为后两位数字，如2012->12
+				return d.toString().substring(2);
+			})
+			.tickSize(6, 3, 0);  // 添加刻度：主刻度长度6，次刻度长度3
+			
+		var yAxis = d3.svg.axis()
+			.scale(yScale)
+			.orient("left")
+			.tickSize(6, 3, 0);  // 添加刻度：主刻度长度6，次刻度长度3
+		
+		// 绘制坐标轴
+		linechart.append("g")
+			.attr("class", "linechart-axis")
+			.attr("transform", "translate(0," + height + ")")
+			.call(xAxis)
+			.selectAll("text")  // 选择所有刻度文本
+			.attr("font-size", "8px");  // 设置字号为8px
+			
+		linechart.append("g")
+			.attr("class", "linechart-axis")
+			.call(yAxis)
+			.selectAll("text")  // 选择所有刻度文本
+			.attr("font-size", "8px");  // 设置字号为8px
+		
+		// 绘制网格线
+		linechart.selectAll(".grid-line")
+			.data(yScale.ticks(5))
+			.enter()
+			.append("line")
+			.attr("class", "linechart-grid")
+			.attr("x1", 0)
+			.attr("y1", function(d) { return yScale(d); })
+			.attr("x2", width)
+			.attr("y2", function(d) { return yScale(d); });
+		
+		// 创建折线生成器
+		var line = d3.svg.line()
+			.x(function(d) { return xScale(parseInt(d.year)); })
+			.y(function(d) { return yScale(d.value); });
+		
+		// 准备省份数据点
+		var provinceDataPoints = years.map(function(year) {
+			return {
+				year: year,
+				value: provinceDataByYear[year] || 0
+			};
+		});
+		
+		// 准备全国平均值数据点
+		var nationalDataPoints = years.map(function(year) {
+			return {
+				year: year,
+				value: nationalAveragesByYear[year] || 0
+			};
+		});
+		
+		// 准备地区平均值数据点
+		var regionDataPoints = years.map(function(year) {
+			return {
+				year: year,
+				value: regionAveragesByYear[year] || 0
+			};
+		});
+		
+		// 绘制省份数据折线
+		linechart.append("path")
+			.datum(provinceDataPoints)
+			.attr("class", "linechart-line")
+			.attr("d", line);
+		
+		// 绘制全国平均值折线（红色虚线）
+		linechart.append("path")
+			.datum(nationalDataPoints)
+			.attr("class", "linechart-national-mean-line")
+			.attr("d", line);
+		
+		// 绘制地区平均值折线（绿色虚线）
+		linechart.append("path")
+			.datum(regionDataPoints)
+			.attr("class", "linechart-region-mean-line")
+			.attr("d", line);
+		
+		// 添加数据点（省份数据）
+		linechart.selectAll(".province-point")
+			.data(provinceDataPoints)
+			.enter()
+			.append("circle")
+			.attr("class", "province-point")
+			.attr("cx", function(d) { return xScale(parseInt(d.year)); })
+			.attr("cy", function(d) { return yScale(d.value); })
+			.attr("r", 3)
+			.style("fill", "#4169E1");
+		
+		// 添加全国平均值数据点
+		linechart.selectAll(".national-point")
+			.data(nationalDataPoints)
+			.enter()
+			.append("circle")
+			.attr("class", "national-point")
+			.attr("cx", function(d) { return xScale(parseInt(d.year)); })
+			.attr("cy", function(d) { return yScale(d.value); })
+			.attr("r", 2.5)
+			.style("fill", "#FF4500");
+		
+		// 添加地区平均值数据点
+		linechart.selectAll(".region-point")
+			.data(regionDataPoints)
+			.enter()
+			.append("circle")
+			.attr("class", "region-point")
+			.attr("cx", function(d) { return xScale(parseInt(d.year)); })
+			.attr("cy", function(d) { return yScale(d.value); })
+			.attr("r", 2.5)
+			.style("fill", "#32CD32");
+		
+		// 添加序号标识 (e)
+		linechart.append("text")
+			.attr("x", -margin.left)
+			.attr("y", -margin.top + 20)
+			.attr("font-size", "14px")
+			.attr("font-weight", "bold")
+			.attr("fill", "#333")
+			.text("(e)");
+		
+		// 添加标题
+		linechart.append("text")
+			.attr("x", width / 2)
+			.attr("y", -10)
+			.attr("text-anchor", "middle")
+			.attr("font-size", "12px")
+			.attr("font-weight", "bold")
+			.text(provinceName + " 人均可支配收入年度变化趋势");
+		
+		// 添加图例（放在图表内部右上角）
+		var lines = [
+			{data: provinceDataPoints, color: "#4169E1", label: provinceName, class: "linechart-line"},
+			{data: nationalDataPoints, color: "#FF4500", label: "全国平均", class: "linechart-national-mean-line"},
+			{data: regionDataPoints, color: "#32CD32", label: getProvinceRegion(provinceName) + "平均", class: "linechart-region-mean-line"}
+		];
+		
+		var legend = linechart.selectAll(".legend")
+			.data(lines)
+			.enter().append("g")
+			.attr("class", "legend")
+			.attr("transform", function(d, i) { 
+				return "translate(" + (width - 240) + "," + (i * 20) + ")"; 
+			});
+		
+		legend.append("rect")
+			.attr("x", 0)
+			.attr("width", 12)
+			.attr("height", 12)
+			.style("fill", function(d) { return d.color; });
+		
+		legend.append("text")
+			.attr("x", 20)
+			.attr("y", 9)
+			.attr("dy", ".35em")
+			.style("text-anchor", "start")
+			.style("font-size", "8px")
+			.text(function(d) { return d.label; });
+	}
+
+	// 获取当前指标的中文标签
+	function getCurrentIndicatorLabel() {
+		for (var i = 0; i < radarIndicators.length; i++) {
+			if (radarIndicators[i].name === currentDataColumn) {
+				return radarIndicators[i].label;
+			}
+		}
+		return "指标";
+	}
+
+	// 更新折线图（当按钮切换时调用）
+	function updateLineChart() {
+		if (selectedProvince) {
+			drawLineChart(selectedProvince);
+		}
+	}
+
+	// 全局变量：Moran_I数据
+	var moranData = {};
+	
+	// 变量名称映射
+	var variableNameMap = {
+		"dei": "数字经济",
+		"theil": "泰尔指数",
+		"pcdi": "人均可支配收入",
+		"agg": "人口集聚",
+		"urban": "城镇化率",
+		"inRD": "研发投入",
+		"pgdp": "人均GDP"
+	};
+	
+	// 变量颜色映射
+	var variableColorMap = {
+		"dei": "#4169E1",
+		"theil": "#FF4500",
+		"pcdi": "#32CD32",
+		"agg": "#FF1493",
+		"urban": "#FFD700",
+		"inRD": "#9370DB",
+		"pgdp": "#00CED1"
+	};
+
+	// 读取Moran_I数据
+	function loadMoranData() {
+		d3.csv("moran_results_seven_variables_python_260321.csv", function(data) {
+			moranData = data;
+			drawMoranLineChart();
+		});
+	}
+
+	// 绘制Moran_I值折线图
+	function drawMoranLineChart() {
+		// 清空折线图
+		d3.select("#moran-line-chart").selectAll("*").remove();
+		
+		// 折线图参数
+		var width = 400;
+		var height = 350;
+		var margin = {top: 40, right: 60, bottom: 50, left: 60};
+		var chartWidth = width - margin.left - margin.right;
+		var chartHeight = height - margin.top - margin.bottom;
+		
+		// 创建折线图SVG
+		var svg = d3.select("#moran-line-chart")
+			.attr("width", width)
+			.attr("height", height)
+			.append("g")
+			.attr("transform", "translate(" + margin.left + "," + margin.top + ")");
+		
+		// 准备数据：按变量组织数据
+		var variables = ["dei", "theil", "pcdi", "agg", "urban", "inRD", "pgdp"];
+		var dataByVariable = {};
+		
+		variables.forEach(function(variable) {
+			dataByVariable[variable] = [];
+			for (var year = 2011; year <= 2022; year++) {
+				var yearData = moranData.find(function(d) {
+					return d.年份 == year && d.变量 == variable;
+				});
+				if (yearData) {
+					dataByVariable[variable].push({
+						year: parseInt(year),
+						value: parseFloat(yearData.Moran_I)
+					});
+				}
+			}
+		});
+		
+		// 创建比例尺
+		var xScale = d3.scale.linear()
+			.domain([2011, 2022])
+			.range([0, chartWidth]);
+		
+		// 计算所有Moran_I值的范围
+		var allValues = [];
+		variables.forEach(function(variable) {
+			dataByVariable[variable].forEach(function(d) {
+				allValues.push(d.value);
+			});
+		});
+		
+		var yScale = d3.scale.linear()
+			.domain([d3.min(allValues) * 0.9, d3.max(allValues) * 1.1])
+			.range([chartHeight, 0]);
+		
+		// 创建坐标轴
+		var xAxis = d3.svg.axis()
+			.scale(xScale)
+			.orient("bottom")
+			.ticks(12)
+			.tickFormat(function(d) {
+				return d.toString().substring(2);
+			})
+			.tickSize(6, 3, 0);
+		
+		var yAxis = d3.svg.axis()
+			.scale(yScale)
+			.orient("left")
+			.tickSize(6, 3, 0);
+		
+		svg.append("g")
+			.attr("class", "moran-axis")
+			.attr("transform", "translate(0," + chartHeight + ")")
+			.call(xAxis)
+			.selectAll("text")
+			.attr("font-size", "8px");
+		
+		svg.append("g")
+			.attr("class", "moran-axis")
+			.call(yAxis)
+			.selectAll("text")
+			.attr("font-size", "8px");
+		
+		// 添加坐标轴标签
+		svg.append("text")
+			.attr("transform", "translate(" + (chartWidth / 2) + "," + (chartHeight + 40) + ")")
+			.style("text-anchor", "middle")
+			.style("font-size", "10px")
+			.text("年份");
+		
+		svg.append("text")
+			.attr("transform", "rotate(-90)")
+			.attr("y", 0 - margin.left)
+			.attr("x", 0 - (chartHeight / 2))
+			.attr("dy", "1em")
+			.style("text-anchor", "middle")
+			.style("font-size", "10px")
+			.text("Moran's I值");
+		
+		// 创建折线生成器
+		var line = d3.svg.line()
+			.x(function(d) { return xScale(d.year); })
+			.y(function(d) { return yScale(d.value); })
+			.interpolate("monotone");
+		
+		// 绘制折线和数据点
+		variables.forEach(function(variable, index) {
+			var color = variableColorMap[variable];
+			
+			// 绘制折线
+			svg.append("path")
+				.datum(dataByVariable[variable])
+				.attr("class", "moran-line")
+				.attr("d", line)
+				.style("stroke", color);
+			
+			// 添加数据点
+			svg.selectAll(".moran-dot-" + variable)
+				.data(dataByVariable[variable])
+				.enter()
+				.append("circle")
+				.attr("class", "moran-dot")
+				.attr("cx", function(d) { return xScale(d.year); })
+				.attr("cy", function(d) { return yScale(d.value); })
+				.style("fill", color);
+		});
+		
+		// 添加序号标识 (b)
+		svg.append("text")
+			.attr("x", -margin.left)
+			.attr("y", -margin.top + 20)
+			.attr("font-size", "14px")
+			.attr("font-weight", "bold")
+			.attr("fill", "#333")
+			.text("(b)");
+		
+		// 添加标题
+		svg.append("text")
+			.attr("x", chartWidth / 2)
+			.attr("y", -15)
+			.attr("text-anchor", "middle")
+			.attr("font-size", "12px")
+			.attr("font-weight", "bold")
+			.text("莫兰指数年度变化趋势");
+		
+		// 添加图例（分栏显示）
+		var legend = svg.selectAll(".legend")
+			.data(variables)
+			.enter().append("g")
+			.attr("class", "legend")
+			.attr("transform", function(d, i) { 
+				var column = Math.floor(i / 7); // 每7个图例为一列，分成7列
+				var row = i % 7;
+				var xOffset = chartWidth + 5 + column * 70; // 列间距70px，起始位置左移
+				var yOffset = row * 20;
+				return "translate(" + xOffset + "," + yOffset + ")"; 
+			});
+		
+		legend.append("rect")
+			.attr("x", 0)
+			.attr("width", 10)
+			.attr("height", 10)
+			.style("fill", function(d) { return variableColorMap[d]; });
+		
+		legend.append("text")
+			.attr("x", 15)
+			.attr("y", 7)
+			.attr("dy", ".35em")
+			.style("text-anchor", "start")
+			.style("font-size", "7.5px")
+			.text(function(d) { return variableNameMap[d]; });
+	}
+
+	// 在页面加载时读取Moran_I数据
+	loadMoranData();
+
+	// 读取溢出效应数据
+	function loadSpilloverData() {
+		d3.csv("processed_data/combined_effects_by_province_year.csv", function(data) {
+			spilloverData = data;
+			// 初始显示当前年份的数据
+			if (currentYear) {
+				drawSpilloverBarChart(currentYear);
+			}
+		});
+	}
+
+	// 在页面加载时读取溢出效应数据
+	loadSpilloverData();
+
+	// 绘制溢出效应对比柱状图
+	function drawSpilloverBarChart(year) {
+		// 显示柱状图容器
+		document.getElementById("spillover-bar-chart-container").style.display = "block";
+		
+		// 清空柱状图
+		d3.select("#spillover-bar-chart").selectAll("*").remove();
+		
+		// 柱状图参数
+		var width = 480;
+		var height = 350;
+		var margin = {top: 40, right: 60, bottom: 120, left: 60};
+		var chartWidth = width - margin.left - margin.right;
+		var chartHeight = height - margin.top - margin.bottom;
+		
+		// 创建柱状图SVG
+		var svg = d3.select("#spillover-bar-chart")
+			.attr("width", width)
+			.attr("height", height);
+		
+		// 添加序号(g)
+		svg.append("text")
+			.attr("x", 10)
+			.attr("y", 20)
+			.attr("font-size", "14px")
+			.attr("font-weight", "bold")
+			.attr("fill", "#333")
+			.text("(g)");
+		
+		// 创建图表内容组
+		var chartGroup = svg.append("g")
+			.attr("transform", "translate(" + margin.left + "," + margin.top + ")");
+		
+		// 筛选当前年份的数据
+		var yearData = spilloverData.filter(function(d) {
+			return d.year == year;
+		});
+		
+		// 准备数据
+		var provinces = yearData.map(function(d) { return d.province; });
+		var directEffects = yearData.map(function(d) { return parseFloat(d.dcpi_direct_effect); });
+		
+		// 创建比例尺
+		var xScale = d3.scale.ordinal()
+			.domain(provinces)
+			.rangeRoundBands([0, chartWidth], 0.3);
+		
+		var yScale = d3.scale.linear()
+			.domain([0, d3.max(directEffects) * 1.1])
+			.range([chartHeight, 0]);
+		
+		// 创建坐标轴
+		var xAxis = d3.svg.axis()
+			.scale(xScale)
+			.orient("bottom");
+		
+		var yAxis = d3.svg.axis()
+			.scale(yScale)
+			.orient("left")
+			.tickSize(6, 3, 0);
+		
+		// 绘制坐标轴
+		svg.append("g")
+			.attr("class", "moran-axis")
+			.attr("transform", "translate(0," + chartHeight + ")")
+			.call(xAxis)
+			.selectAll("text")
+			.attr("font-size", "8px")
+			.attr("transform", "rotate(-45)")
+			.attr("dx", "-0.8em")
+			.attr("dy", "0.15em")
+			.style("text-anchor", "end");
+		
+		svg.append("g")
+			.attr("class", "moran-axis")
+			.call(yAxis)
+			.selectAll("text")
+			.attr("font-size", "8px");
+		
+		// 添加坐标轴标题
+		svg.append("text")
+			.attr("transform", "rotate(-90)")
+			.attr("y", 0 - margin.left)
+			.attr("x", 0 - (chartHeight / 2))
+			.attr("dy", "1em")
+			.style("text-anchor", "middle")
+			.style("font-size", "10px")
+			.text("人均可支配收入");
+		
+		// 添加图表标题
+		chartGroup.append("text")
+			.attr("x", chartWidth / 2-50)
+			.attr("y", -15)
+			.attr("text-anchor", "middle")
+			.attr("font-size", "12px")
+			.attr("font-weight", "bold")
+			.text(year + "年数字经济对人均可支配收入的直接效应");
+		
+		// 绘制柱状图
+		var barWidth = xScale.rangeBand();
+		
+		// 直接效应柱状图
+		svg.selectAll(".direct-bar")
+			.data(yearData)
+			.enter()
+			.append("rect")
+			.attr("class", "direct-bar")
+			.attr("x", function(d) { return xScale(d.province); })
+			.attr("y", function(d) { return yScale(parseFloat(d.dcpi_direct_effect)) + 20; })
+			.attr("width", barWidth)
+			.attr("height", function(d) { return Math.max(0, chartHeight - yScale(parseFloat(d.dcpi_direct_effect)) - 20); })
+			.style("fill", "#4169E1");
+		
+		// 添加数据标签（只显示整数）
+		svg.selectAll(".direct-label")
+			.data(yearData)
+			.enter()
+			.append("text")
+			.attr("class", "direct-label")
+			.attr("x", function(d) { return xScale(d.province) + barWidth / 2; })
+			.attr("y", function(d) { 
+				var value = parseFloat(d.dcpi_direct_effect);
+				return yScale(value) + 15;
+			})
+			.attr("text-anchor", "middle")
+			.style("font-size", "7px")
+			.text(function(d) { return Math.round(parseFloat(d.dcpi_direct_effect)); });
+	}
+
+	// 全局变量：雷达图数据
+	var normalizedData = [];
+	
+	// 省份区域映射
+	var provinceRegionMap = {
+		"北京": "东部地区",
+		"天津": "东部地区",
+		"河北": "东部地区",
+		"山西": "中部地区",
+		"内蒙古": "西部地区",
+		"辽宁": "东北地区",
+		"吉林": "东北地区",
+		"黑龙江": "东北地区",
+		"上海": "东部地区",
+		"江苏": "东部地区",
+		"浙江": "东部地区",
+		"安徽": "中部地区",
+		"福建": "东部地区",
+		"江西": "中部地区",
+		"山东": "东部地区",
+		"河南": "中部地区",
+		"湖北": "中部地区",
+		"湖南": "中部地区",
+		"广东": "东部地区",
+		"广西": "西部地区",
+		"海南": "东部地区",
+		"重庆": "西部地区",
+		"四川": "西部地区",
+		"贵州": "西部地区",
+		"云南": "西部地区",
+		"西藏": "西部地区",
+		"陕西": "西部地区",
+		"甘肃": "西部地区",
+		"青海": "西部地区",
+		"宁夏": "西部地区",
+		"新疆": "西部地区"
+	};
+
+	// 读取标准化数据
+	function loadNormalizedData() {
+		d3.csv("251228data_normalized.csv", function(data) {
+			normalizedData = data;
+		});
+	}
+
+	// 绘制雷达图
+	function drawRadarChart(selectedProvince, selectedYear) {
+		if (!normalizedData || normalizedData.length === 0) return;
+		
+		// 清空雷达图
+		d3.select("#radar-chart").selectAll("*").remove();
+		
+		// 雷达图参数
+		var width = 400;
+		var height = 350;
+		var margin = {top: 50, right: 70, bottom: 50, left: 50};
+		var chartWidth = width - margin.left - margin.right;
+		var chartHeight = height - margin.top - margin.bottom;
+		var radius = Math.min(chartWidth, chartHeight) / 2;
+		
+		// 创建雷达图SVG
+		var svg = d3.select("#radar-chart")
+			.attr("width", width)
+			.attr("height", height)
+			.append("g")
+			.attr("transform", "translate(" + (margin.left + chartWidth/2) + "," + (margin.top + chartHeight/2) + ")");
+		
+		// 雷达图指标
+		var indicators = ["dei", "theil", "pcdi", "urban", "agg", "inRD", "pgdp"];
+		var indicatorLabels = ["数字经济", "泰尔指数", "人均可支配收入", "城镇化率", "人口集聚", "研发投入", "人均GDP"];
+		var numIndicators = indicators.length;
+		var angleStep = (2 * Math.PI) / numIndicators;
+		
+		// 获取三组数据
+		var provinceData = getProvinceRadarData(selectedProvince, selectedYear);
+		var nationalMeanData = getNationalMeanData(selectedYear);
+		var regionMeanData = getRegionAverageData(provinceRegionMap[selectedProvince], selectedYear);
+		
+		// 创建比例尺
+		var rScale = d3.scale.linear()
+			.domain([0, 1])
+			.range([0, radius]);
+		
+		// 创建雷达图轴
+		for (var i = 0; i < numIndicators; i++) {
+			var angle = i * angleStep;
+			var x1 = radius * Math.cos(angle - Math.PI/2);
+			var y1 = radius * Math.sin(angle - Math.PI/2);
+			
+			// 绘制轴线
+			svg.append("line")
+				.attr("class", "radar-axis")
+				.attr("x1", 0)
+				.attr("y1", 0)
+				.attr("x2", x1)
+				.attr("y2", y1);
+			
+			// 添加指标标签
+			svg.append("text")
+				.attr("class", "radar-label")
+				.attr("x", (radius + 20) * Math.cos(angle - Math.PI/2))
+				.attr("y", (radius + 20) * Math.sin(angle - Math.PI/2))
+				.attr("dy", ".35em")
+				.text(indicatorLabels[i]);
+		}
+		
+		// 绘制网格线
+		for (var j = 0.2; j <= 1; j += 0.2) {
+			svg.append("circle")
+				.attr("class", "radar-grid")
+				.attr("cx", 0)
+				.attr("cy", 0)
+				.attr("r", rScale(j));
+		}
+		
+		// 创建雷达图区域生成器
+		var radarArea = d3.svg.area()
+			.interpolate("linear-closed")
+			.x(function(d, i) { return rScale(d.value) * Math.cos(i * angleStep - Math.PI/2); })
+			.y(function(d, i) { return rScale(d.value) * Math.sin(i * angleStep - Math.PI/2); });
+		
+		// 创建雷达图线条生成器
+		var radarLine = d3.svg.line()
+			.interpolate("linear-closed")
+			.x(function(d, i) { return rScale(d.value) * Math.cos(i * angleStep - Math.PI/2); })
+			.y(function(d, i) { return rScale(d.value) * Math.sin(i * angleStep - Math.PI/2); });
+		
+		// 数据配置（三组数据）
+		var dataSets = [
+			{name: selectedProvince, data: provinceData, color: "#4169E1", opacity: 0.3},
+			{name: "全国平均", data: nationalMeanData, color: "#FF4500", opacity: 0.3},
+			{name: provinceRegionMap[selectedProvince] + "平均", data: regionMeanData, color: "#32CD32", opacity: 0.3}
+		];
+		
+		// 绘制每组数据
+		dataSets.forEach(function(dataSet, index) {
+			var dataPoints = indicators.map(function(indicator, i) {
+				return {value: dataSet.data[indicator]};
+			});
+			
+			// 绘制区域
+			svg.append("path")
+				.attr("class", "radar-area")
+				.attr("d", radarArea(dataPoints))
+				.style("fill", dataSet.color)
+				.style("fill-opacity", dataSet.opacity);
+			
+			// 绘制线条
+			svg.append("path")
+				.attr("class", "radar-line")
+				.attr("d", radarLine(dataPoints))
+				.style("stroke", dataSet.color);
+			
+			// 添加数据点
+			svg.selectAll(".radar-dot-" + index)
+				.data(dataPoints)
+				.enter()
+				.append("circle")
+				.attr("class", "radar-dot")
+				.attr("cx", function(d, i) { return rScale(d.value) * Math.cos(i * angleStep - Math.PI/2); })
+				.attr("cy", function(d, i) { return rScale(d.value) * Math.sin(i * angleStep - Math.PI/2); })
+				.style("fill", dataSet.color);
+		});
+		
+		// 添加序号标识 (c)
+		svg.append("text")
+			.attr("x", -chartWidth/2-30)
+			.attr("y", -chartHeight/2-30 )
+			.attr("font-size", "14px")
+			.attr("font-weight", "bold")
+			.attr("fill", "#333")
+			.text("(c)");
+		
+		// 添加标题
+		svg.append("text")
+			.attr("x", 0)
+			.attr("y", -chartHeight/2 - 30)
+			.attr("text-anchor", "middle")
+			.attr("font-size", "12px")
+			.attr("font-weight", "bold")
+			.text(selectedProvince + " (" + selectedYear + "年) 指标对比");
+		
+		// 添加图例（显示在雷达图内部右上角）
+		var legend = svg.selectAll(".radar-legend")
+			.data(dataSets)
+			.enter().append("g")
+			.attr("class", "radar-legend")
+			.attr("transform", function(d, i) { 
+				return "translate(" + (chartWidth/2 - 0) + "," + (-chartHeight/2 + 60 + i * 20) + ")"; 
+			});
+		
+		// 添加图例背景
+		// legend.append("rect")
+		// 	.attr("x", -5)
+		// 	.attr("y", -8)
+		// 	.attr("width", 80)
+		// 	.attr("height", 16)
+		// 	.style("fill", "white")
+		// 	.style("fill-opacity", 0.9)
+		// 	.style("stroke", "#ddd")
+		// 	.style("stroke-width", "0.5px");
+		
+		legend.append("rect")
+			.attr("x", 0)
+			.attr("width", 12)
+			.attr("height", 12)
+			.style("fill", function(d) { return d.color; });
+		
+		legend.append("text")
+			.attr("x", 20)
+			.attr("y", 9)
+			.attr("dy", ".35em")
+			.style("text-anchor", "start")
+			.style("font-size", "8px")
+			.style("font-weight", "bold")
+			.text(function(d) { return d.name; });
+	}
+
+	// 获取省份雷达图数据
+	function getProvinceRadarData(province, year) {
+		var provinceData = normalizedData.find(function(d) {
+			return d.province === province && d.year == year;
+		});
+		
+		if (provinceData) {
+			return {
+				dei: parseFloat(provinceData.dei),
+				theil: parseFloat(provinceData.theil),
+				pcdi: parseFloat(provinceData.pcdi),
+				urban: parseFloat(provinceData.urban),
+				agg: parseFloat(provinceData.agg),
+				inRD: parseFloat(provinceData.inRD),
+				pgdp: parseFloat(provinceData.pgdp)
+			};
+		}
+		return null;
+	}
+
+	// 获取全国均值数据
+	function getNationalMeanData(year) {
+		var yearData = normalizedData.filter(function(d) {
+			return d.year == year;
+		});
+		
+		var sum = {dei: 0, theil: 0, pcdi: 0, urban: 0, agg: 0, inRD: 0, pgdp: 0};
+		var count = yearData.length;
+		
+		yearData.forEach(function(d) {
+			sum.dei += parseFloat(d.dei);
+			sum.theil += parseFloat(d.theil);
+			sum.pcdi += parseFloat(d.pcdi);
+			sum.urban += parseFloat(d.urban);
+			sum.agg += parseFloat(d.agg);
+			sum.inRD += parseFloat(d.inRD);
+			sum.pgdp += parseFloat(d.pgdp);
+		});
+		
+		return {
+			dei: sum.dei / count,
+			theil: sum.theil / count,
+			pcdi: sum.pcdi / count,
+			urban: sum.urban / count,
+			agg: sum.agg / count,
+			inRD: sum.inRD / count,
+			pgdp: sum.pgdp / count
+		};
+	}
+
+	// 获取指定区域的平均值数据
+	function getRegionAverageData(region, year) {
+		var regionData = normalizedData.filter(function(d) {
+			return d.year == year && provinceRegionMap[d.province] === region;
+		});
+		
+		var sum = {dei: 0, theil: 0, pcdi: 0, urban: 0, agg: 0, inRD: 0, pgdp: 0};
+		var count = regionData.length;
+		
+		regionData.forEach(function(d) {
+			sum.dei += parseFloat(d.dei);
+			sum.theil += parseFloat(d.theil);
+			sum.pcdi += parseFloat(d.pcdi);
+			sum.urban += parseFloat(d.urban);
+			sum.agg += parseFloat(d.agg);
+			sum.inRD += parseFloat(d.inRD);
+			sum.pgdp += parseFloat(d.pgdp);
+		});
+		
+		return {
+			dei: sum.dei / count,
+			theil: sum.theil / count,
+			pcdi: sum.pcdi / count,
+			urban: sum.urban / count,
+			agg: sum.agg / count,
+			inRD: sum.inRD / count,
+			pgdp: sum.pgdp / count
+		};
+	}
+
+	// 修改省份点击事件，添加雷达图更新
+	function updateCharts(selectedProvince) {
+		if (selectedProvince) {
+			drawLineChart(selectedProvince);
+			drawRadarChart(selectedProvince, currentYear); // 使用当前选择的年份
+			// 图表联动后再次绘制，确保箭头层位于最终可见状态
+			drawProvinceEffectArrows(selectedProvince);
+			setTimeout(function() {
+				drawProvinceEffectArrows(selectedProvince);
+			}, 0);
+		}
+	}
+
+	// 热力图数据
+	var heatmapData = [];
+
+	// 绘制热力图
+	function drawHeatmap() {
+		// 清空热力图
+		d3.select("#heatmap-svg").selectAll("*").remove();
+		
+		// 获取省份列表（去重）
+		var provinces = Array.from(new Set(heatmapData.map(function(d) { return d.source_province; })));
+		var numProvinces = provinces.length;
+		
+		// 热力图参数
+		var width = 700;
+		var height = 480;
+		var margin = {top: 100, right: 60, bottom: 100, left: 80};
+		var chartWidth = width - margin.left - margin.right;
+		var chartHeight = height - margin.top - margin.bottom;
+		
+		// 创建热力图SVG组
+		var svg = d3.select("#heatmap-svg")
+			.attr("width", width)
+			.attr("height", height);
+		
+		// 添加序号(f)（在热力图之前添加，确保显示在下方）
+		svg.append("text")
+			.attr("x", 10)
+			.attr("y", 0)
+			.attr("font-size", "14px")
+			.attr("font-weight", "bold")
+			.attr("fill", "#333")
+			.text("(f)");
+		
+		// 添加图表标题（在热力图之前添加，确保显示在下方）
+		svg.append("text")
+			.attr("x", width / 2)
+			.attr("y", 0)
+			.attr("text-anchor", "middle")
+			.attr("font-size", "12px")
+			.attr("font-weight", "bold")
+			.text("数字经济溢出效应热力图");
+		
+		// 创建图表内容组
+		var chartGroup = svg.append("g")
+			.attr("transform", "translate(" + margin.left + "," + margin.top + ")");
+		
+		// 创建比例尺
+		var xScale = d3.scale.ordinal()
+			.domain(provinces)
+			.rangeRoundBands([0, chartWidth], 0.1);
+		
+		var yScale = d3.scale.ordinal()
+			.domain(provinces)
+			.rangeRoundBands([0, chartHeight], 0.1);
+		
+		// 获取所有值的范围
+		var values = heatmapData.map(function(d) { return parseFloat(d.value); });
+		var minValue = d3.min(values);
+		var maxValue = d3.max(values);
+		
+		// 创建颜色比例尺（从蓝色到红色）
+		var colorScale = d3.scale.linear()
+			.domain([minValue, 0, maxValue])
+			.range(["blue", "white", "red"]);
+		
+		// 创建坐标轴
+		var xAxis = d3.svg.axis()
+			.scale(xScale)
+			.orient("bottom");
+		
+		var yAxis = d3.svg.axis()
+			.scale(yScale)
+			.orient("left");
+		
+		// 绘制坐标轴
+		svg.append("g")
+			.attr("class", "moran-axis")
+			.attr("transform", "translate(0," + chartHeight + ")")
+			.call(xAxis)
+			.selectAll("text")
+			.attr("font-size", "8px")
+			.attr("transform", "rotate(-45)")
+			.attr("dx", "-0.8em")
+			.attr("dy", "0.15em")
+			.style("text-anchor", "end");
+		
+		svg.append("g")
+			.attr("class", "moran-axis")
+			.call(yAxis)
+			.selectAll("text")
+			.attr("font-size", "8px");
+		
+		// 添加坐标轴标签
+		chartGroup.append("text")
+			.attr("transform", "translate(" + (chartWidth / 2) + "," + (chartHeight + 60) + ")")
+			.style("text-anchor", "middle")
+			.style("font-size", "10px")
+			.text("");
+		
+		chartGroup.append("text")
+			.attr("transform", "rotate(-90)")
+			.attr("y", 0 - margin.left + 20)
+			.attr("x", 0 - (chartHeight / 2))
+			.attr("dy", "1em")
+			.style("text-anchor", "middle")
+			.style("font-size", "10px")
+			.text("源省份");
+		
+		// 绘制热力图矩形
+		svg.selectAll(".heatmap-cell")
+			.data(heatmapData)
+			.enter()
+			.append("rect")
+			.attr("class", "heatmap-cell")
+			.attr("x", function(d) { return xScale(d.target_province); })
+			.attr("y", function(d) { return yScale(d.source_province); })
+			.attr("width", xScale.rangeBand())
+			.attr("height", yScale.rangeBand())
+			.style("fill", function(d) { return colorScale(parseFloat(d.value)); })
+			.style("stroke", "#fff")
+			.style("stroke-width", "0.5px")
+			.on("mouseover", function(d) {
+				var tooltip = d3.select("#tooltip");
+				tooltip.select("#tooltip-name").text(d.source_province + " → " + d.target_province);
+				tooltip.select("#tooltip-dei").text("溢出值: " + parseFloat(d.value).toFixed(4));
+				tooltip.select("#tooltip-pcdi").text("");
+				tooltip.style("display", "block");
+				
+				var mouseX = d3.event.pageX + 10;
+				var mouseY = d3.event.pageY + 10;
+				tooltip.style("left", mouseX + "px");
+				tooltip.style("top", mouseY + "px");
+			})
+			.on("mouseout", function() {
+				d3.select("#tooltip").style("display", "none");
+			});
+		
+
+		
+		// 添加颜色图例
+		var legendWidth = 200;
+		var legendHeight = 20;
+		
+		var legend = svg.append("g")
+			.attr("transform", "translate(" + (chartWidth - legendWidth) + ", -60)");
+		
+		var legendScale = d3.scale.linear()
+			.domain([minValue, maxValue])
+			.range([0, legendWidth]);
+		
+		var legendAxis = d3.svg.axis()
+			.scale(legendScale)
+			.orient("bottom")
+			.ticks(5)
+			.tickFormat(function(d) { return d.toFixed(2); });
+		
+		var gradient = legend.append("defs")
+			.append("linearGradient")
+			.attr("id", "gradient")
+			.attr("x1", "0%")
+			.attr("y1", "0%")
+			.attr("x2", "100%")
+			.attr("y2", "0%");
+		
+		gradient.append("stop")
+			.attr("offset", "0%")
+			.attr("stop-color", "blue");
+		
+		gradient.append("stop")
+			.attr("offset", "50%")
+			.attr("stop-color", "white");
+		
+		gradient.append("stop")
+			.attr("offset", "100%")
+			.attr("stop-color", "red");
+		
+		legend.append("rect")
+			.attr("width", legendWidth)
+			.attr("height", legendHeight)
+			.style("fill", "url(#gradient)");
+		
+		legend.append("g")
+			.attr("class", "moran-axis")
+			.attr("transform", "translate(0," + legendHeight + ")")
+			.call(legendAxis)
+			.selectAll("text")
+			.attr("font-size", "8px");
+	}
+
+	// 在页面加载时读取标准化数据
+	loadNormalizedData();
+	
+	// 在页面加载时读取溢出效应矩阵数据
+	loadOverflowMatrix();
+	
+	// 加载溢出效应矩阵数据
+	function loadOverflowMatrix() {
+		console.log("开始加载溢出效应矩阵数据");
+		d3.csv("dei_overflow_matrix_python_260328.csv", function(error, data) {
+			if (error) {
+				console.error("加载溢出效应矩阵数据失败:", error);
+				alert("无法加载溢出效应矩阵数据，请检查文件路径是否正确或文件是否存在");
+				return;
+			}
+			console.log("溢出效应矩阵数据加载成功，数据条数:", data.length);
+			
+			// 获取表头中的省份列表（列名）
+			var headerRow = data[0];
+			var headerKeys = Object.keys(headerRow);
+			var columnProvinces = headerKeys.slice(1); // 跳过第一个空值
+			console.log("表头中的省份列表:", columnProvinces);
+			
+			// 创建矩阵和热力图数据
+			overflowMatrix = [];
+			heatmapData = [];
+			
+			for (var i = 0; i < provinceOrder.length; i++) {
+				var row = [];
+				var sourceProvince = provinceOrder[i];
+				
+				// 查找对应省份的行
+				var sourceRow = null;
+				for (var k = 0; k < data.length; k++) {
+					var currentRow = data[k];
+					var firstKey = headerKeys[0]; // 第一个键是空值
+					if (currentRow[firstKey] === sourceProvince) {
+						sourceRow = currentRow;
+						break;
+					}
+				}
+				console.log("查找省份:", sourceProvince, "找到:", sourceRow !== null);
+				
+				if (sourceRow) {
+					for (var j = 0; j < provinceOrder.length; j++) {
+						var targetProvince = provinceOrder[j];
+						var value = sourceRow[targetProvince];
+						var floatValue = value ? parseFloat(value) : 0;
+						row.push(floatValue);
+						
+						// 同时生成热力图数据
+						heatmapData.push({
+							source_province: sourceProvince,
+							target_province: targetProvince,
+							value: floatValue.toString()
+						});
+					}
+				} else {
+					// 如果找不到对应省份，填充0
+					row = Array(provinceOrder.length).fill(0);
+				}
+				overflowMatrix.push(row);
+			}
+			console.log("溢出效应矩阵加载完成，矩阵大小:", overflowMatrix.length, "x", overflowMatrix[0].length);
+			console.log("热力图数据生成完成，数据条数:", heatmapData.length);
+
+			// 若用户在矩阵尚未加载完成前已点击省份，加载完成后自动补画箭头
+			if (selectedProvince) {
+				drawProvinceEffectArrows(selectedProvince);
+			}
+			
+			// 数据加载完成后绘制热力图
+			drawHeatmap();
+		});
+	}
+	
+	// 添加政策调整数据
+	function addPolicyAdjustment() {
+		var province = document.getElementById("province-select").value;
+		var percentage = document.getElementById("percentage-input").value;
+		
+		if (!province || !percentage) {
+			alert("请选择省份并输入百分比");
+			return;
+		}
+		
+		var percentageValue = parseFloat(percentage);
+		if (isNaN(percentageValue)) {
+			alert("请输入有效的百分比数值");
+			return;
+		}
+		
+		policyAdjustments[province] = percentageValue;
+		updatePolicyList();
+		
+		// 清空输入框
+		document.getElementById("province-select").value = "";
+		document.getElementById("percentage-input").value = "";
+	}
+	
+	// 更新政策调整列表
+	function updatePolicyList() {
+		var policyList = document.getElementById("policy-list");
+		policyList.innerHTML = "";
+		
+		if (Object.keys(policyAdjustments).length === 0) {
+			policyList.innerHTML = '<div style="color: #666; font-style: italic;">请添加政策调整数据</div>';
+			return;
+		}
+		
+		for (var province in policyAdjustments) {
+			var div = document.createElement("div");
+			div.innerHTML = province + ": " + policyAdjustments[province] + "%";
+			div.style.marginBottom = "3px";
+			div.style.display = "flex";
+			div.style.justifyContent = "space-between";
+			
+			var removeBtn = document.createElement("button");
+			removeBtn.textContent = "删除";
+			removeBtn.style.fontSize = "10px";
+			removeBtn.style.padding = "2px 5px";
+			removeBtn.style.backgroundColor = "#f44336";
+			removeBtn.style.color = "white";
+			removeBtn.style.border = "none";
+			removeBtn.style.borderRadius = "2px";
+			removeBtn.style.cursor = "pointer";
+			removeBtn.onclick = function(p) {
+				return function() {
+					delete policyAdjustments[p];
+					updatePolicyList();
+				};
+			}(province);
+			
+			div.appendChild(removeBtn);
+			policyList.appendChild(div);
+		}
+	}
+	
+	// 刷新计算并生成政策影响柱状图
+	function refreshCalculation() {
+		console.log("刷新计算按钮被点击");
+		console.log("overflowMatrix状态:", overflowMatrix);
+		if (!overflowMatrix) {
+			alert("溢出效应矩阵数据尚未加载完成，请稍后再试");
+			return;
+		}
+		
+		console.log("policyAdjustments:", policyAdjustments);
+		console.log("deiStd:", deiStd);
+		console.log("pcdiStd:", pcdiStd);
+		console.log("provinceOrder长度:", provinceOrder.length);
+		
+		// 检查是否有政策调整
+		var hasAdjustments = false;
+		for (var key in policyAdjustments) {
+			if (policyAdjustments[key] != 0) {
+				hasAdjustments = true;
+				break;
+			}
+		}
+		
+		if (!hasAdjustments) {
+			alert("请先添加政策调整数据");
+			return;
+		}
+		
+		// 创建政策调整向量（按provinceOrder顺序）
+		var policyVector = [];
+		for (var i = 0; i < provinceOrder.length; i++) {
+			var province = provinceOrder[i];
+			var percentage = policyAdjustments[province] || 0;
+			var changeAmount = percentage / 100;  // 转换为小数
+			var standardizedValue = changeAmount / deiStd;  // 标准化
+			policyVector.push(standardizedValue);
+		}
+		console.log("policyVector:", policyVector);
+		
+		// 矩阵乘法计算
+		var pcdiChanges = [];
+		for (var targetIdx = 0; targetIdx < provinceOrder.length; targetIdx++) {
+			var sum = 0;
+			for (var sourceIdx = 0; sourceIdx < provinceOrder.length; sourceIdx++) {
+				sum += overflowMatrix[sourceIdx][targetIdx] * policyVector[sourceIdx];
+			}
+			var pcdiChange = sum * pcdiStd;
+			pcdiChanges.push({
+				province: provinceOrder[targetIdx],
+				value: pcdiChange
+			});
+		}
+		console.log("pcdiChanges:", pcdiChanges);
+		
+		// 绘制政策影响柱状图
+		drawPolicyImpactChart(pcdiChanges);
+	}
+	
+	// 绘制政策影响柱状图
+	function drawPolicyImpactChart(data) {
+		console.log("开始绘制政策影响柱状图");
+		console.log("数据:", data);
+		
+		var svg = d3.select("#policy-chart");
+		console.log("SVG元素:", svg);
+		svg.selectAll("*").remove();
+		
+		var width = 380;
+		var height = 200;
+		var margin = {top: 20, right: 20, bottom: 40, left: 40};
+		
+		var chartWidth = width - margin.left - margin.right;
+		var chartHeight = height - margin.top - margin.bottom;
+		console.log("图表尺寸:", chartWidth, chartHeight);
+		
+		var x = d3.scale.ordinal()
+			.domain(data.map(function(d) { return d.province; }))
+			.rangeRoundBands([0, chartWidth], 0.3);
+		
+		var minValue = d3.min(data, function(d) { return d.value; });
+		var maxValue = d3.max(data, function(d) { return d.value; });
+		console.log("数据范围:", minValue, maxValue);
+		
+		var y = d3.scale.linear()
+			.domain([minValue, maxValue])
+			.range([chartHeight, 0]);
+		
+		var xAxis = d3.svg.axis()
+			.scale(x)
+			.orient("bottom");
+		
+		var yAxis = d3.svg.axis()
+			.scale(y)
+			.orient("left")
+			.tickFormat(d3.format(".0f"));
+		
+		var g = svg.append("g")
+			.attr("transform", "translate(" + margin.left + "," + margin.top + ")");
+		console.log("创建图表组:", g);
+		
+		// 绘制x轴
+		g.append("g")
+			.attr("class", "x-axis")
+			.attr("transform", "translate(0," + chartHeight + ")")
+			.call(xAxis)
+			.selectAll("text")
+			.style("font-size", "8px")
+			.attr("transform", "rotate(-45)")
+			.attr("dx", "-.8em")
+			.attr("dy", ".15em")
+			.style("text-anchor", "end");
+		console.log("绘制x轴完成");
+		
+		// 绘制y轴
+		g.append("g")
+			.attr("class", "y-axis")
+			.call(yAxis)
+			.selectAll("text")
+			.style("font-size", "10px");
+		console.log("绘制y轴完成");
+		
+		// 绘制柱状图
+		var bars = g.selectAll(".bar")
+			.data(data)
+			.enter().append("rect")
+			.attr("class", "bar")
+			.attr("x", function(d) { return x(d.province); })
+			.attr("width", x.rangeBand())
+			.attr("y", function(d) { return d.value >= 0 ? y(d.value) : y(0); })
+			.attr("height", function(d) { return Math.abs(y(d.value) - y(0)); })
+			.attr("fill", function(d) { return d.value >= 0 ? "#4CAF50" : "#f44336"; })
+			.on("mouseover", function(d) {
+				var tooltip = d3.select("#tooltip");
+				tooltip.select("#tooltip-name").text(d.province);
+				tooltip.select("#tooltip-dei").text("");
+				tooltip.select("#tooltip-pcdi").text("PCDI变化: " + d.value.toFixed(2));
+				tooltip.style("display", "block");
+				tooltip.style("left", (d3.event.pageX + 10) + "px");
+				tooltip.style("top", (d3.event.pageY - 28) + "px");
+			})
+			.on("mouseout", function() {
+				d3.select("#tooltip").style("display", "none");
+			});
+		console.log("绘制柱状图完成，条数:", data.length);
+		
+		// 添加标题
+		g.append("text")
+			.attr("x", chartWidth / 2)
+			.attr("y", -5)
+			.attr("text-anchor", "middle")
+			.style("font-size", "12px")
+			.style("font-weight", "bold")
+			.text("政策调整对各省人均可支配收入的影响");
+		console.log("添加标题完成");
+		
+		g.append("text")
+			.attr("transform", "rotate(-90)")
+			.attr("x", -chartHeight / 2)
+			.attr("y", -30)
+			.attr("text-anchor", "middle")
+			.style("font-size", "10px")
+			.text("人均可支配收入变化量");
+	}
+	
+	// 全局错误捕获
+	window.addEventListener('error', function(e) {
+		console.error('全局错误捕获:', e.error);
+		console.error('错误位置:', e.filename + ':' + e.lineno);
+	});
+
+	// 事件监听
+	document.addEventListener("DOMContentLoaded", function() {
+		console.log("DOM加载完成，开始绑定事件监听器");
+		
+		// 加载溢出效应矩阵
+		loadOverflowMatrix();
+		
+		// 检查按钮元素是否存在
+		var addButton = document.getElementById("add-policy-btn");
+		var refreshButton = document.getElementById("refresh-btn");
+		var percentageInput = document.getElementById("percentage-input");
+		
+		console.log("按钮元素检查 - 添加按钮:", addButton);
+		console.log("按钮元素检查 - 刷新按钮:", refreshButton);
+		console.log("输入框元素检查:", percentageInput);
+		
+		if (!addButton || !refreshButton || !percentageInput) {
+			console.error("关键DOM元素未找到，请检查HTML结构");
+			return;
+		}
+		
+		// 添加按钮点击事件
+		addButton.addEventListener("click", function() {
+			console.log("添加政策调整按钮被点击");
+			try {
+				addPolicyAdjustment();
+			} catch (error) {
+				console.error("添加政策调整时发生错误:", error);
+			}
+		});
+		
+		// 输入框回车事件
+		percentageInput.addEventListener("keypress", function(e) {
+			if (e.key === "Enter") {
+				console.log("输入框回车事件触发");
+				try {
+					addPolicyAdjustment();
+				} catch (error) {
+					console.error("输入框回车事件处理错误:", error);
+				}
+			}
+		});
+		
+		// 刷新按钮点击事件
+		refreshButton.addEventListener("click", function(event) {
+			console.log("刷新计算按钮被点击");
+			console.log("事件对象:", event);
+			console.log("按钮位置:", refreshButton.getBoundingClientRect());
+			try {
+				refreshCalculation();
+			} catch (error) {
+				console.error("刷新计算时发生错误:", error);
+				alert("计算过程中发生错误，请查看控制台日志");
+			}
+		});
+		
+		// 添加测试函数，用于手动触发刷新按钮
+		window.testRefreshButton = function() {
+			console.log("手动测试刷新按钮");
+			refreshButton.click();
+		};
+		
+		console.log("所有事件监听器绑定完成");
+	});
+
+	</script>
+</body>
+
+</html>
